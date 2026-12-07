@@ -53,44 +53,69 @@ window.MEMORA_LANGUAGES = {
 
 </script>
   <script>
-(() => {
+// O HTML do site está no fim do documento, por isso inicializamos
+// as funções depois de o navegador construir todos os elementos.
+document.addEventListener("DOMContentLoaded", () => {
   const translations = window.MEMORA_LANGUAGES;
   const selector = document.getElementById("language-select");
   const menuButton = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".main-nav");
+  const year = document.getElementById("year");
   const supported = ["pt", "en", "zh"];
+
+  if (!translations || !selector || !menuButton || !nav) {
+    console.error("MEMORA: não foi possível iniciar todos os elementos necessários.");
+    return;
+  }
 
   function applyLanguage(language) {
     const lang = supported.includes(language) ? language : "pt";
     const dictionary = translations[lang];
+    if (!dictionary) return;
+
     document.documentElement.lang = lang === "zh" ? "zh-CN" : lang;
     document.body.classList.toggle("lang-zh", lang === "zh");
+
     document.querySelectorAll("[data-i18n]").forEach((element) => {
       const key = element.dataset.i18n;
-      if (dictionary[key] !== undefined) element.innerHTML = dictionary[key];
+      if (Object.prototype.hasOwnProperty.call(dictionary, key)) {
+        element.innerHTML = dictionary[key];
+      }
     });
+
     selector.value = lang;
-    try { localStorage.setItem("memora-language", lang); } catch (_) {}
+    try {
+      localStorage.setItem("memora-language", lang);
+    } catch (error) {
+      // A tradução continua a funcionar mesmo se o armazenamento estiver bloqueado.
+    }
   }
 
-  let initial = "pt";
+  let initialLanguage = "pt";
   try {
-    const saved = localStorage.getItem("memora-language");
-    if (saved && supported.includes(saved)) initial = saved;
-  } catch (_) {}
-  applyLanguage(initial);
-  selector.addEventListener("change", (event) => applyLanguage(event.target.value));
+    const savedLanguage = localStorage.getItem("memora-language");
+    if (supported.includes(savedLanguage)) initialLanguage = savedLanguage;
+  } catch (error) {}
+
+  applyLanguage(initialLanguage);
+  selector.addEventListener("change", (event) => {
+    applyLanguage(event.target.value);
+  });
 
   menuButton.addEventListener("click", () => {
     const isOpen = nav.classList.toggle("open");
     menuButton.setAttribute("aria-expanded", String(isOpen));
   });
-  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
-    nav.classList.remove("open");
-    menuButton.setAttribute("aria-expanded", "false");
-  }));
-  document.getElementById("year").textContent = new Date().getFullYear();
-})();
+
+  nav.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      nav.classList.remove("open");
+      menuButton.setAttribute("aria-expanded", "false");
+    });
+  });
+
+  if (year) year.textContent = new Date().getFullYear();
+});
 </script>
 </head>
 <body>
